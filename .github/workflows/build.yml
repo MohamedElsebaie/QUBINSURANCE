@@ -1,0 +1,41 @@
+
+name: Build Desktop App
+on:
+  push:
+    branches:
+      - main  # سيتم البناء عند الرفع على فرع main
+  workflow_dispatch: # يسمح لك بتشغيل البناء يدوياً
+
+jobs:
+  build_win:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Build Electron App
+        run: npm run build-exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: List build artifacts for debugging
+        run: |
+          echo "--- Listing contents of dist/ ---"
+          ls -R dist || echo "dist/ directory not found."
+          echo "--- Listing contents of dist-electron/ ---"
+          ls -R dist-electron || echo "dist-electron/ directory not found."
+        shell: bash
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUBI-Insurance-Desktop-App
+          path: dist-electron/*.exe
