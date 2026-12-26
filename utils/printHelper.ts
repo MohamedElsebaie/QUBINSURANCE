@@ -55,14 +55,17 @@ export const printElement = (elementId: string, orientation: 'portrait' | 'lands
       <title>${cleanTitle}</title>
       <meta charset="UTF-8" />
       <script src="https://cdn.tailwindcss.com"></script>
-      <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@300;400;500;600;700;800;900&family=Changa:wght@300;400;500;600;700;800&family=El+Messiri:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Lateef:wght@400;600;700&family=Noto+Kufi+Arabic:wght@300;400;500;600;700;800;900&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Rubik:wght@400;500;600;700;800&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
       <style>
         @page { 
           size: A4 ${orientation}; 
           margin: 0;
         }
+        * {
+          box-sizing: border-box;
+        }
         body { 
-          margin: 0; padding: 0; font-family: 'Cairo', sans-serif;
+          margin: 0; padding: 0; font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
           background: white !important;
           -webkit-print-color-adjust: exact !important; 
           print-color-adjust: exact !important;
@@ -72,14 +75,19 @@ export const printElement = (elementId: string, orientation: 'portrait' | 'lands
             width: ${orientation === 'landscape' ? '297mm' : '210mm'};
             margin: 0 auto;
         }
+        .print-hidden, .print\\:hidden { display: none !important; }
         @media print {
-            body { zoom: normal !important; }
-            .print-hidden { display: none !important; }
+            body { zoom: normal !important; background: white !important; }
+            .print-hidden, .print\\:hidden { display: none !important; }
+            .print\\:block { display: block !important; }
+            .print\\:inline { display: inline !important; }
+            .print\\:flex { display: flex !important; }
             input, textarea, select { 
               background: transparent !important; border: none !important;
-              color: black !important; -webkit-text-fill-color: black !important;
+              color: #0f172a !important; -webkit-text-fill-color: #0f172a !important;
+              -webkit-appearance: none !important; appearance: none !important;
             }
-            /* Acrobat Fix: Ensure no complex CSS filters are active during PDF generation */
+            /* Acrobat Fix: Ensure no complex CSS filters or shadows are active during PDF generation */
             * { filter: none !important; box-shadow: none !important; }
         }
       </style>

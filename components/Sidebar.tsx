@@ -44,38 +44,63 @@ const Sidebar: React.FC = () => {
     }
   };
 
+  const sidebarStyle = systemSettings.sidebarStyle || 'solid';
+  const sidebarBg = systemSettings.sidebarColor || '#0b1221';
+  const primary = systemSettings.primaryColor || '#4f46e5';
+
+  const sidebarContainerStyle: React.CSSProperties =
+    sidebarStyle === 'tinted'
+      ? { background: `linear-gradient(180deg, ${sidebarBg} 0%, ${sidebarBg}e8 60%, ${primary}33 100%)` }
+      : sidebarStyle === 'minimal'
+      ? { backgroundColor: '#0f172a' }
+      : { backgroundColor: sidebarBg };
+
   return (
     <motion.div 
       initial={{ x: isRTL ? 100 : -100, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      className="w-72 border-l border-slate-800/50 h-screen overflow-y-auto print:hidden flex flex-col custom-scrollbar transition-all duration-500 app-blur z-40"
-      style={{ backgroundColor: systemSettings.sidebarColor || 'rgba(11, 18, 33, 0.95)' }}
+      className={`w-72 ${isRTL ? 'border-l' : 'border-r'} border-slate-800/50 h-screen overflow-y-auto print:hidden flex flex-col custom-scrollbar transition-all duration-300 z-40`}
+      style={sidebarContainerStyle}
     >
-      <div className="p-8 border-b border-slate-800/50 flex flex-col items-center text-center gap-4">
-        <motion.div 
-            whileHover={{ scale: 1.1, rotate: 5 }}
-            className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-3xl flex items-center justify-center text-white shadow-2xl shadow-indigo-500/40 font-black text-3xl"
+      <div className="p-6 border-b border-slate-800/50 flex flex-col items-center text-center gap-3">
+        <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg font-black text-2xl overflow-hidden"
+            style={{ backgroundColor: primary }}
         >
-            Q
-        </motion.div>
-        <div>
-           <h1 className="text-xs font-black text-white tracking-[0.3em] leading-none uppercase">Q.U.B.I INSURANCE</h1>
-           <div className="flex items-center justify-center gap-2 mt-3">
-              <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
-              <span className="text-[8px] font-black text-emerald-500 uppercase tracking-widest">System Online</span>
-           </div>
+            {systemSettings.logoUrl ? (
+              <img src={systemSettings.logoUrl} alt={systemSettings.companyNameEn} referrerPolicy="no-referrer" className="w-full h-full object-contain bg-white/95 p-1" />
+            ) : (
+              'Q'
+            )}
+        </div>
+        <div className="min-w-0 w-full">
+           <h1 className="text-xs font-black text-white tracking-wider leading-tight truncate">
+             {isRTL ? systemSettings.companyNameAr : systemSettings.companyNameEn}
+           </h1>
+           <p className="text-[11px] font-medium text-slate-400 mt-1 truncate">
+             {isRTL ? systemSettings.branchNameAr : systemSettings.branchNameEn}
+           </p>
         </div>
       </div>
       
       <div className="flex-1 py-6 px-4 space-y-8">
         {menuGroups.map((group) => {
           if (group.roles && !group.roles.includes(role)) return null;
-          const visibleItems = group.items.filter(item => item.isVisible && (item.roles ? item.roles.includes(role) : true));
+          const flags = systemSettings.featureFlags;
+          const visibleItems = group.items.filter(item => {
+            if (!item.isVisible) return false;
+            if (item.roles && !item.roles.includes(role)) return false;
+            if (item.id === 'faceAttendance' && flags?.faceAttendance === false) return false;
+            if (item.id === 'smartAuditor' && flags?.smartAuditor === false) return false;
+            if (item.id === 'teamHub' && flags?.teamHub === false) return false;
+            if (item.id === 'newsCenter' && flags?.newsCenter === false) return false;
+            return true;
+          });
           if (visibleItems.length === 0) return null;
 
           return (
             <div key={group.id}>
-              <h3 className="text-[9px] font-black text-slate-500 uppercase tracking-[0.3em] mb-4 px-4 opacity-50">
+              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-3 px-4 opacity-70">
                 {isRTL ? group.titleAr : group.titleEn}
               </h3>
               <div className="space-y-1">
@@ -89,15 +114,16 @@ const Sidebar: React.FC = () => {
                       whileHover={{ x: isRTL ? -4 : 4 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => setActiveTab(item.id)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 relative group ${
+                      style={isActive ? { backgroundColor: primary } : undefined}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold transition-all duration-200 relative group ${
                           isActive 
-                          ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' 
+                          ? 'text-white shadow-lg' 
                           : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
                       }`}
                     >
-                      <IconComponent size={18} className={`${isActive ? 'text-white' : 'text-slate-500 group-hover:text-indigo-400'} transition-colors`} />
-                      <span className="text-[13px] whitespace-nowrap">{isRTL ? item.labelAr : item.labelEn}</span>
-                      {isActive && <motion.div layoutId="activeDot" className="absolute start-0 w-1 h-6 bg-white rounded-full" />}
+                      <IconComponent size={17} className={`${isActive ? 'text-white' : 'text-slate-500 group-hover:text-white'} transition-colors`} />
+                      <span className="text-[13px] whitespace-nowrap truncate">{isRTL ? item.labelAr : item.labelEn}</span>
+                      {isActive && <motion.div layoutId="activeDot" className="absolute start-0 w-1 h-5 bg-white rounded-full" />}
                     </motion.button>
                   );
                 })}

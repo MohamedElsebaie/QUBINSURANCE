@@ -5,11 +5,12 @@ import { UserAccount, Employee, AttendanceRecord, SavedDocument, SystemSettings,
 import { db, auth } from '../firebaseConfig';
 import { collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, query, orderBy, addDoc, where, writeBatch } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
-import { createEmployee, createRecord, createSettings, repairDataList, DEFAULTS } from '../utils/modelFactory';
+import { createEmployee, createRecord, createSettings, repairDataList, DEFAULTS, stripUndefined } from '../utils/modelFactory';
+import { logAdminAction } from '../utils/settingsAudit';
 import { processAgentRequest } from '../services/aiAgent';
 import { generateSpeech } from '../services/geminiService';
 
-const DEFAULT_MENU_CONFIG: MenuGroup[] = [
+export const DEFAULT_MENU_CONFIG: MenuGroup[] = [
     {
       id: 'general',
       titleAr: 'عام',
@@ -72,19 +73,8 @@ const DEFAULT_MENU_CONFIG: MenuGroup[] = [
     }
 ];
 
-const DEFAULT_SETTINGS: SystemSettings = {
-  companyNameAr: 'المكتب الموحد القطري للتأمين',
-  companyNameEn: 'Unified Qatari Insurance Bureau',
-  branchNameAr: 'منفذ أبو سمرة الحدودي',
-  branchNameEn: 'Abu Samra Border',
-  defaultManagerName: 'محمد السباعي',
-  defaultManagerRole: 'مسؤول الشفت',
-  logoUrl: '',
-  logoSize: 100,
-  primaryColor: '#4f46e5',
-  globalFontScale: 1,
-  globalTextColor: '#ffffff',
-  tableBorderOpacity: 0.1,
+export const DEFAULT_SETTINGS: SystemSettings = {
+  ...createSettings(DEFAULTS.SETTINGS),
   sidebarConfig: DEFAULT_MENU_CONFIG
 };
 
@@ -118,6 +108,7 @@ interface AppStore {
   setLang: (lang: 'en' | 'ar') => void;
   setActiveTab: (tab: string) => void;
   toggleDarkMode: () => void;
+  setDarkMode: (dark: boolean) => void;
   toggleAIVoice: (enabled: boolean) => void;
   
   initAuthListener: () => () => void;
@@ -139,7 +130,8 @@ interface AppStore {
   mapDocTypeToTab: (type: string) => string;
   mapDocTypeToOrientation: (type: string) => 'portrait' | 'landscape';
   
-  handleUpdateSettings: (settings: SystemSettings) => Promise<void>;
+  handleUpdateSettings: (settings: SystemSettings) => Promise<boolean>;
+  restoreDefaultSettings: () => Promise<boolean>;
   syncDraftToCloud: (key: string, data: any) => Promise<void>;
   getDraftFromCloud: (key: string) => Promise<any>;
   setActiveChatGroupId: (id: string | null) => void;
@@ -195,7 +187,14 @@ const useAppStore = create<AppStore>()(
     setUser: (user) => set({ user, loading: false }),
     setLang: (lang) => set({ lang }),
     setActiveTab: (tab) => set({ activeTab: tab, initialFormData: null }),
-    toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
+    toggleDarkMode: () => set((state) => {
+      const next = !state.darkMode;
+      return {
+        darkMode: next,
+        systemSettings: { ...state.systemSettings, themeMode: next ? 'dark' : 'light' }
+      };
+    }),
+    setDarkMode: (dark) => set({ darkMode: dark }),
     toggleAIVoice: (enabled) => set({ isAIVoiceEnabled: enabled }),
     setDateRange: (rangeOrUpdater) => set((state) => {
         const newRange = typeof rangeOrUpdater === 'function' ? rangeOrUpdater(state.dateRange) : rangeOrUpdater;
@@ -558,17 +557,62 @@ const useAppStore = create<AppStore>()(
     mapDocTypeToOrientation: (type) => { const portraitTypes = ['BankDepositG4', 'PaymentVoucher', 'CredentialForm', 'WorkResumption', 'EmployeeAppraisal', 'NotesForm', 'EmployeeCashClosing', 'ProfessionalDocEditor', 'AttendanceAnalyzer', 'SmartEmailGenerator', 'CancelledDocs', 'MasaarDocs']; return portraitTypes.includes(type) ? 'portrait' : 'landscape'; },
     
     handleUpdateSettings: async (settings) => {
-        const safeSettings = createSettings(settings);
-        set({ systemSettings: safeSettings });
         const { user, speak, lang } = get();
+        const stamped: SystemSettings = createSettings({
+            ...settings,
+            lastUpdatedAt: new Date().toISOString(),
+            lastUpdatedBy: user?.displayName || user?.email || 'Admin'
+        });
+
+        let nextDark = get().darkMode;
+        if (stamped.themeMode === 'dark') nextDark = true;
+        else if (stamped.themeMode === 'light') nextDark = false;
+        else if (stamped.themeMode === 'system' && typeof window !== 'undefined' && window.matchMedia) {
+            nextDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        }
+
+        set({ systemSettings: stamped, darkMode: nextDark });
+
+        let cloudOk = true;
         if (user && !user.isOfflineMode) {
             try {
-                await setDoc(doc(db, 'system', 'settings'), safeSettings);
-                speak(lang === 'ar' ? 'تم تحديث إعدادات النظام وتغيير السمة' : 'System settings and theme updated');
+                await setDoc(doc(db, 'system', 'settings'), stripUndefined(stamped));
             } catch (e) {
+                cloudOk = false;
                 console.error("Settings Sync Error:", e);
             }
         }
+
+        await logAdminAction({
+            action: 'SETTINGS_UPDATE',
+            module: 'SystemSettings',
+            user,
+            details: cloudOk
+                ? `Updated system settings (${stamped.companyNameAr || stamped.companyNameEn})`
+                : `Saved settings locally; cloud sync failed`,
+            severity: cloudOk ? 'info' : 'warning'
+        });
+
+        if (stamped.notifications?.inAppEnabled !== false) {
+            speak(lang === 'ar' ? 'تم تحديث إعدادات النظام بنجاح' : 'System settings updated');
+        }
+        return cloudOk;
+    },
+
+    restoreDefaultSettings: async () => {
+        const resetTarget = createSettings({
+            ...DEFAULTS.SETTINGS,
+            sidebarConfig: DEFAULT_MENU_CONFIG
+        });
+        const ok = await get().handleUpdateSettings(resetTarget);
+        await logAdminAction({
+            action: 'RESTORE',
+            module: 'SystemSettings',
+            user: get().user,
+            details: 'Restored default system settings',
+            severity: 'warning'
+        });
+        return ok;
     },
 
     syncDraftToCloud: async (key, data) => { const { user } = get(); if (user && !user.isOfflineMode) { await setDoc(doc(db, 'drafts', `${user.uid}_${key}`), { data, updatedAt: new Date().toISOString() }); } },
@@ -792,7 +836,7 @@ const useAppStore = create<AppStore>()(
           return { ...defGroup, items: [...finalItems, ...preservedOldItems] };
         });
         merged.systemSettings = {
-          ...(merged.systemSettings || DEFAULT_SETTINGS),
+          ...createSettings(merged.systemSettings || DEFAULT_SETTINGS),
           sidebarConfig: mergedSidebar,
         };
         return merged;

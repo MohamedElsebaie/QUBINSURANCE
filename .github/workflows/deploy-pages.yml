@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
@@ -34,8 +34,10 @@ jobs:
       - name: Build production bundle
         run: npm run build:netlify
 
-      - name: Add .nojekyll to dist
-        run: touch dist/.nojekyll
+      - name: Prepare GitHub Pages SPA files
+        run: |
+          touch dist/.nojekyll
+          cp dist/index.html dist/404.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

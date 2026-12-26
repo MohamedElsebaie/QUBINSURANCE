@@ -26,26 +26,67 @@
   --app-primary-hover: #4338ca; 
   --app-primary-light: #e0e7ff; 
   --app-primary-text: #4f46e5;
+  --app-secondary: #0ea5e9;
   
   /* Advanced Theming */
   --app-input-bg: #f8fafc;
-  --app-radius: 1rem;
+  --app-radius: 0.75rem;
   --app-sidebar-bg: rgba(11, 18, 33, 0.95);
   --app-main-bg: #f8fafc;
-  --app-font-family: 'PT Bold Heading', 'Cairo', 'Tajawal', sans-serif;
+  --app-font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Tajawal', sans-serif;
+  --app-heading-font: 'Alexandria', 'Cairo', sans-serif;
+  --app-font-weight: 400;
+  --app-line-height: 1.55;
+  --app-letter-spacing: 0em;
+  --app-header-bg: '';
 }
 
 *, ::before, ::after {
   font-family: var(--app-font-family);
 }
 
+h1, h2, h3, h4 {
+  font-family: var(--app-heading-font);
+  letter-spacing: var(--app-letter-spacing);
+}
+
 body { 
   user-select: none; 
   font-family: var(--app-font-family) !important; 
+  font-weight: var(--app-font-weight);
+  line-height: var(--app-line-height);
+  letter-spacing: var(--app-letter-spacing);
   overflow: hidden; 
   margin: 0;
   font-size: calc(1rem * var(--app-font-scale));
-  transition: background-color 0.3s ease, color 0.3s ease, font-family 0.3s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Card surface style variants driven by Settings */
+body[data-card-style="elevated"] .settings-surface {
+  border-color: transparent;
+  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+body.dark[data-card-style="elevated"] .settings-surface {
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+}
+body[data-card-style="flat"] .settings-surface {
+  border-color: transparent;
+  background-color: #f1f5f9;
+}
+body.dark[data-card-style="flat"] .settings-surface {
+  border-color: transparent;
+  background-color: rgba(15, 23, 42, 0.72);
+}
+
+/* Compact density spacing helper */
+body[data-density="compact"] .settings-surface-body {
+  padding: 1rem 1.25rem;
+}
+body[data-density="compact"] .settings-row {
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
 }
 
 /* الوضع الافتراضي */
@@ -63,36 +104,39 @@ body.dark {
 body[data-custom-inputs="true"] input, 
 body[data-custom-inputs="true"] select, 
 body[data-custom-inputs="true"] textarea {
-    background-color: var(--app-input-bg) !important;
-}
-
-/* Border Radius Theming */
-body[data-custom-radius="true"] .rounded-2xl, 
-body[data-custom-radius="true"] .rounded-3xl, 
-body[data-custom-radius="true"] .rounded-4xl,
-body[data-custom-radius="true"] .rounded-[32px],
-body[data-custom-radius="true"] .rounded-[40px],
-body[data-custom-radius="true"] .rounded-[50px],
-body[data-custom-radius="true"] .rounded-xl,
-body[data-custom-radius="true"] .rounded-lg,
-body[data-custom-radius="true"] button,
-body[data-custom-radius="true"] input,
-body[data-custom-radius="true"] select {
-    border-radius: var(--app-radius) !important;
+    background-color: var(--app-input-bg);
 }
 
 /* Border Opacity Theming */
-.border, .border-slate-100, .border-slate-200, .border-slate-300, .divide-y > * {
-  border-color: rgba(0, 0, 0, var(--app-border-opacity)) !important;
+.app-table-border, .app-table-border > * {
+  border-color: rgba(15, 23, 42, var(--app-border-opacity));
 }
 
-.dark .border, .dark .border-slate-800, .dark .border-slate-700, .dark .divide-y > * {
-  border-color: rgba(255, 255, 255, var(--app-border-opacity)) !important;
+.dark .app-table-border, .dark .app-table-border > * {
+  border-color: rgba(248, 250, 252, var(--app-border-opacity));
 }
 
-/* Override Global Text Color if set */
-body[data-custom-text="true"] {
-    color: var(--app-text-color) !important;
+/* Reduced / disabled animations preference */
+body[data-animations="off"] *,
+body[data-animations="off"] *::before,
+body[data-animations="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Tabular figures helper */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Theme Overrides */

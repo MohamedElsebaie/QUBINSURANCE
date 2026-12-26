@@ -1,6 +1,6 @@
 
 const CACHE_NAME = 'qubi-cache-v1';
-const urlsToCache = ['/', '/index.html', '/index.css'];
+const urlsToCache = ['./', './index.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)));

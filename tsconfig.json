@@ -18,5 +18,5 @@
     "jsx": "react-jsx"
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "src"]
+  "exclude": ["node_modules", "src", "dist", "dist-electron"]
 }

@@ -19,6 +19,11 @@ export interface UserAccount {
   lastLogin: string;
   isOfflineMode?: boolean;
   phone?: string;
+  status?: 'active' | 'inactive';
+  department?: string;
+  permissions?: string[];
+  createdAt?: string;
+  notes?: string;
 }
 
 export interface MenuItem {
@@ -40,26 +45,113 @@ export interface MenuGroup {
   items: MenuItem[];
 }
 
+export interface PasswordPolicy {
+  minLength: number;
+  requireUppercase: boolean;
+  requireNumber: boolean;
+  requireSpecial: boolean;
+}
+
+export interface NotificationCategories {
+  attendance: boolean;
+  finance: boolean;
+  archive: boolean;
+  security: boolean;
+  system: boolean;
+}
+
+export interface NotificationSettings {
+  inAppEnabled: boolean;
+  emailEnabled: boolean;
+  pushEnabled: boolean;
+  frequency: 'instant' | 'hourly' | 'daily' | 'digest';
+  categories: NotificationCategories;
+}
+
+export interface IntegrationSettings {
+  apiBaseUrl: string;
+  aiProxyEnabled: boolean;
+  cloudSyncIntervalSeconds: number;
+  webhookEnabled: boolean;
+  webhookUrl: string;
+}
+
+export interface FeatureFlags {
+  aiCopilot: boolean;
+  faceAttendance: boolean;
+  smartAuditor: boolean;
+  teamHub: boolean;
+  newsCenter: boolean;
+}
+
 export interface SystemSettings {
+  // General
   companyNameAr: string;
   companyNameEn: string;
   branchNameAr: string;
   branchNameEn: string;
+  appDescriptionAr?: string;
+  appDescriptionEn?: string;
   defaultManagerName: string;
   defaultManagerRole: string;
+  defaultLanguage?: 'ar' | 'en';
+  dateFormat?: 'YYYY-MM-DD' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
+  timeFormat?: '12h' | '24h';
+  timezone?: string;
+  defaultCurrency?: 'QAR' | 'SAR' | 'AED' | 'KWD' | 'OMR' | 'BHD' | 'USD';
+  defaultLandingPage?: string;
+
+  // Appearance & Personalization
+  themeMode?: 'light' | 'dark' | 'system';
+  colorPresetId?: string;
   logoUrl: string;
   logoSize: number;
   primaryColor: string;
   secondaryColor?: string;
   sidebarColor?: string;
+  sidebarStyle?: 'solid' | 'tinted' | 'minimal';
   mainBackgroundColor?: string;
+  headerColor?: string;
   globalFontScale: number;
   globalTextColor: string;
   inputBgColor?: string;
   borderRadius?: 'none' | 'sm' | 'md' | 'lg' | 'full';
   fontFamily?: string;
+  headingFontFamily?: string;
+  fontWeightBase?: '400' | '500' | '600' | '700';
+  lineHeightScale?: number;
+  letterSpacing?: 'tight' | 'normal' | 'wide';
   tableBorderOpacity: number;
+  layoutDensity?: 'comfortable' | 'compact';
+  cardStyle?: 'bordered' | 'elevated' | 'flat';
+  animationsEnabled?: boolean;
+  sidebarCollapsedByDefault?: boolean;
+
+  // Navigation
   sidebarConfig?: MenuGroup[];
+
+  // Security & Privacy
+  passwordPolicy?: PasswordPolicy;
+  sessionTimeoutMinutes?: number;
+  enforceRbac?: boolean;
+  maskSensitiveFields?: boolean;
+  twoFactorNoticeAcknowledged?: boolean;
+
+  // Notifications
+  notifications?: NotificationSettings;
+
+  // Integrations
+  integrations?: IntegrationSettings;
+
+  // Advanced & Backup
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+  featureFlags?: FeatureFlags;
+  autoBackupEnabled?: boolean;
+  backupFrequency?: 'daily' | 'weekly' | 'monthly';
+  backupRetentionDays?: number;
+  lastUpdatedAt?: string;
+  lastUpdatedBy?: string;
 }
 
 export interface Attachment {
@@ -198,11 +290,14 @@ export interface PerformanceRecord {
 
 export interface AuditRecord {
   id: string;
-  action: 'SAVE' | 'DELETE' | 'EXPORT' | 'LOGIN' | 'ANALYSIS' | 'AGENT_ACTION';
+  action: 'SAVE' | 'DELETE' | 'EXPORT' | 'LOGIN' | 'ANALYSIS' | 'AGENT_ACTION' | 'SETTINGS_UPDATE' | 'USER_MANAGEMENT' | 'SECURITY' | 'BACKUP' | 'RESTORE' | 'INTEGRATION';
   module: string;
   userName: string;
   details: string;
   timestamp: string;
+  targetId?: string;
+  userId?: string;
+  severity?: 'info' | 'warning' | 'critical';
 }
 
 export interface ShiftDayData {

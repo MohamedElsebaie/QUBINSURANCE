@@ -1,10 +1,10 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type, Modality } from "@google/genai";
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: "20mb" }));
 
@@ -108,7 +108,14 @@ async function executeGeminiWithFallback(ai: GoogleGenAI, params: { model?: stri
 
 // API routes
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.json({
+    status: "ok",
+    appVersion: "2.8.8",
+    aiConfigured: Boolean(getApiKey()),
+    uptimeSeconds: Math.round(process.uptime()),
+    nodeVersion: process.version,
+    timestamp: new Date().toISOString()
+  });
 });
 
 // Proxy for generateSpeech
@@ -527,24 +534,34 @@ app.post("/api/gemini/proxy", async (req, res) => {
 });
 
 async function startServer() {
-  // Vite middleware for development
+  // Vite middleware for development (dynamically imported so production never loads devDependencies)
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
+    const cwdDist = path.join(process.cwd(), "dist");
+    const distPath = fs.existsSync(path.join(cwdDist, "index.html")) ? cwdDist : __dirname;
+    const indexPath = path.join(distPath, "index.html");
     app.use(express.static(distPath));
-    app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    // Express 5 compatible SPA fallback (avoids path-to-regexp v8 "*" crash)
+    app.use((req, res, next) => {
+      if (req.method === "GET" && !req.path.startsWith("/api/")) {
+        return res.sendFile(indexPath);
+      }
+      next();
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Server running on http://0.0.0.0:${PORT} (NODE_ENV=${process.env.NODE_ENV || "development"})`);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
